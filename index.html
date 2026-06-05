@@ -210,7 +210,6 @@
   /* ═══════════════════ MAIN APP ═══════════════════ */
   #app {
     position: fixed; inset: 0;
-    display: flex; flex-direction: column;
     opacity: 0; transition: opacity 1s 0.4s var(--ease);
     pointer-events: none;
   }
@@ -218,18 +217,19 @@
 
   /* ═══════════════════ HEADER ═══════════════════ */
   header {
-    position: relative; z-index: 100;
+    position: absolute; top: 0; left: 0; right: 0; z-index: 100;
     height: 50px; flex-shrink: 0;
-    background: rgba(6,8,10,0.97);
+    background: rgba(6,8,10,0.82);
     border-bottom: 1px solid var(--border);
     display: flex; align-items: center;
     padding: 0 20px; gap: 0;
-    backdrop-filter: blur(16px);
+    backdrop-filter: blur(20px);
+    overflow: hidden;
   }
 
   .header-logo {
     font-family: 'Cinzel Decorative', serif;
-    font-size: 12px; font-weight: 700;
+    font-size: 16px; font-weight: 700;
     color: var(--gold); letter-spacing: 0.18em;
     flex-shrink: 0;
   }
@@ -239,18 +239,22 @@
   }
   .header-subtitle {
     font-family: 'Cinzel', serif;
-    font-size: 7.5px; letter-spacing: 0.3em;
+    font-size: 12px; letter-spacing: 0.3em;
     color: var(--text-dim); text-transform: uppercase;
-    flex-shrink: 0;
+    flex-shrink: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
   }
   .header-right {
     margin-left: auto; display: flex; align-items: center; gap: 4px;
   }
   .nav-btn {
     font-family: 'Cinzel', serif;
-    font-size: 7.5px; letter-spacing: 0.28em;
+    font-size: 11px; letter-spacing: 0.28em;
     text-transform: uppercase; cursor: pointer;
-    padding: 7px 13px; border: 1px solid transparent;
+    padding: 8px 16px; border: 1px solid transparent;
     background: transparent; color: var(--text-dim);
     transition: all 0.25s; border-radius: 1px;
   }
@@ -260,7 +264,7 @@
   }
 
   /* ═══════════════════ CONTENT ═══════════════════ */
-  #content { flex: 1; position: relative; overflow: hidden; }
+  #content { position: absolute; inset: 0; overflow: hidden; }
 
   /* ═══════════════════ MAP VIEW ═══════════════════ */
   #map-view {
@@ -271,9 +275,10 @@
   #map-container {
     flex: 1; position: relative; overflow: hidden;
     background: #070a0d;
-    cursor: grab;
+    cursor: default;
   }
-  #map-container:active { cursor: grabbing; }
+  #map-container.dragging { cursor: grabbing !important; }
+  #map-container.can-drag { cursor: grab; }
 
   #map-inner {
     position: absolute;
@@ -297,33 +302,43 @@
     transform: translate(-50%, -50%);
   }
   .hotspot-dot {
-    width: 13px; height: 13px;
+    width: 20px; height: 20px;
     border-radius: 50%;
-    border: 2px solid rgba(255,255,255,0.25);
-    box-shadow: 0 0 0 0 rgba(200,169,110,0.5);
+    border: 2px solid rgba(255,255,255,0.35);
+    box-shadow: 0 0 0 0 rgba(200,169,110,0.5), 0 0 12px rgba(0,0,0,0.6);
     animation: ping 2.8s ease-in-out infinite;
     transition: transform 0.3s var(--ease), background 0.3s;
     position: relative; z-index: 2;
   }
   .hotspot:hover .hotspot-dot, .hotspot.active .hotspot-dot {
-    transform: scale(1.5); background: var(--gold-bright) !important;
-    animation: none; box-shadow: 0 0 0 4px rgba(200,169,110,0.25);
+    transform: scale(1.4); background: var(--gold-bright) !important;
+    animation: none; box-shadow: 0 0 0 6px rgba(200,169,110,0.25), 0 0 20px rgba(200,169,110,0.4);
   }
   .hotspot-label {
     position: absolute;
-    left: 18px; top: 50%; transform: translateY(-50%);
+    left: 26px; top: 50%; transform: translateY(-50%);
     font-family: 'Cinzel', serif;
-    font-size: 9px; letter-spacing: 0.22em;
+    font-size: 13px; letter-spacing: 0.15em;
     white-space: nowrap; text-transform: uppercase;
-    text-shadow: 0 0 10px rgba(0,0,0,1), 0 0 20px rgba(0,0,0,0.9), 0 0 40px rgba(0,0,0,0.8);
-    opacity: 0; transition: opacity 0.25s;
-    pointer-events: none; background: none;
+    text-shadow: none;
+    opacity: 0.95; transition: opacity 0.25s;
+    pointer-events: none;
+    font-weight: 700;
+    background: rgba(6, 8, 10, 0.82);
+    border: 1px solid rgba(200, 169, 110, 0.2);
+    padding: 3px 8px;
+    border-radius: 3px;
   }
-  .hotspot:hover .hotspot-label { opacity: 1; }
+  /* Labels que pueden salirse por la derecha: voltear hacia la izquierda */
+  .hotspot-label-left {
+    left: auto;
+    right: 26px;
+  }
+  .hotspot:hover .hotspot-label, .hotspot.active .hotspot-label { opacity: 1; }
 
   @keyframes ping {
     0%   { box-shadow: 0 0 0 0 rgba(200,169,110,0.55); }
-    70%  { box-shadow: 0 0 0 10px rgba(200,169,110,0); }
+    70%  { box-shadow: 0 0 0 16px rgba(200,169,110,0); }
     100% { box-shadow: 0 0 0 0 rgba(200,169,110,0); }
   }
 
@@ -362,25 +377,35 @@
     backdrop-filter: blur(14px);
     border-radius: 2px;
     overflow: hidden;
+    transition: all 0.4s var(--ease);
   }
+  #overview.collapsed .region-list { display: none; }
   .overview-title {
     font-family: 'Cinzel', serif;
-    font-size: 7px; letter-spacing: 0.45em;
+    font-size: 12px; letter-spacing: 0.35em;
     text-transform: uppercase; color: var(--gold-dim);
-    padding: 11px 13px; border-bottom: 1px solid var(--border);
+    padding: 14px 16px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    cursor: pointer; user-select: none;
   }
+  .overview-title:hover { color: var(--gold); }
+  .overview-toggle {
+    font-size: 10px; opacity: 0.5; transition: transform 0.3s var(--ease);
+    line-height: 1;
+  }
+  #overview.collapsed .overview-toggle { transform: rotate(180deg); }
   .region-list { padding: 6px 0; }
   .region-item {
     display: flex; align-items: center; gap: 10px;
-    padding: 7px 13px; cursor: pointer;
+    padding: 9px 13px; cursor: pointer;
     transition: background 0.2s;
   }
   .region-item:hover { background: rgba(200,169,110,0.04); }
   .region-item.active { background: rgba(200,169,110,0.07); }
-  .region-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+  .region-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
   .region-name {
     font-family: 'Cinzel', serif;
-    font-size: 7.5px; letter-spacing: 0.22em;
+    font-size: 13px; letter-spacing: 0.22em;
     text-transform: uppercase; color: var(--text-dim);
     transition: color 0.2s;
   }
@@ -395,10 +420,11 @@
     display: flex; flex-direction: column;
     transform: translateX(100%);
     transition: transform 0.7s var(--ease);
-    position: relative; z-index: 20;
+    position: absolute; right: 0; top: 0; bottom: 0; z-index: 20;
     overflow: hidden;
+    visibility: hidden;
   }
-  #panel.open { transform: translateX(0); }
+  #panel.open { transform: translateX(0); visibility: visible; }
 
   .panel-accent-bar {
     height: 2px; flex-shrink: 0;
@@ -407,16 +433,53 @@
   }
 
   .panel-close {
-    position: absolute; top: 14px; right: 14px;
-    width: 30px; height: 30px;
-    background: transparent;
-    border: 1px solid var(--border);
-    color: var(--text-dim); cursor: pointer;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 12px; transition: all 0.2s; border-radius: 1px;
-    z-index: 10; flex-shrink: 0;
+    position: absolute; 
+    top: 14px; 
+    right: 14px;
+    width: 40px; 
+    height: 40px;
+    background: rgba(6, 8, 10, 0.95);
+    border: 1px solid var(--gold-dim);
+    color: var(--gold); 
+    cursor: pointer;
+    display: flex; 
+    align-items: center; 
+    justify-content: center;
+    font-size: 18px; 
+    transition: all 0.2s var(--ease); 
+    border-radius: 2px;
+    z-index: 300;
+    flex-shrink: 0;
   }
-  .panel-close:hover { border-color: var(--gold); color: var(--gold); }
+  .panel-close:hover {
+    border-color: var(--gold-bright);
+    color: var(--gold-bright);
+    background: rgba(200, 169, 110, 0.12);
+    transform: scale(1.05);
+  }
+  
+  /* Nuevo estilo para el botón de cierre al pie de los textos */
+  .panel-footer-close {
+    display: block;
+    width: 100%;
+    margin-top: 35px;
+    padding: 14px;
+    background: transparent;
+    border: 1px solid rgba(200, 169, 110, 0.2);
+    color: var(--gold-dim);
+    font-family: 'Cinzel', serif;
+    font-size: 12px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.25s var(--ease);
+  }
+  .panel-footer-close:hover {
+    border-color: var(--gold);
+    color: var(--gold-bright);
+    background: rgba(200, 169, 110, 0.05);
+  }
 
   .panel-header {
     padding: 28px 28px 20px;
@@ -425,7 +488,7 @@
   }
   .panel-region-tag {
     font-family: 'Cinzel', serif;
-    font-size: 7px; letter-spacing: 0.42em;
+    font-size: 12px; letter-spacing: 0.35em;
     text-transform: uppercase; margin-bottom: 10px;
     display: flex; align-items: center; gap: 8px;
   }
@@ -435,19 +498,19 @@
   }
   .panel-title {
     font-family: 'Cinzel Decorative', serif;
-    font-size: 20px; font-weight: 700;
+    font-size: 32px; font-weight: 700;
     color: var(--text); line-height: 1.1;
     margin-bottom: 8px;
   }
   .panel-motto {
     font-family: 'IM Fell English', serif;
     font-style: italic;
-    font-size: 13px; color: var(--text-dim);
+    font-size: 18px; color: var(--text-dim);
     line-height: 1.6;
   }
   .panel-crown {
     font-family: 'Cinzel', serif;
-    font-size: 7px; letter-spacing: 0.32em;
+    font-size: 12px; letter-spacing: 0.25em;
     margin-top: 10px; color: var(--gold-dim);
     text-transform: uppercase;
   }
@@ -458,9 +521,9 @@
     flex-shrink: 0;
   }
   .panel-tab {
-    flex: 1; padding: 11px 6px;
+    flex: 1; padding: 14px 8px;
     font-family: 'Cinzel', serif;
-    font-size: 7px; letter-spacing: 0.28em;
+    font-size: 12px; letter-spacing: 0.28em;
     text-transform: uppercase; cursor: pointer;
     background: transparent; border: none;
     color: var(--text-dim);
@@ -496,10 +559,10 @@
   /* Content Typography */
   .section-title {
     font-family: 'Cinzel', serif;
-    font-size: 7.5px; letter-spacing: 0.42em;
+    font-size: 13px; letter-spacing: 0.35em;
     text-transform: uppercase; color: var(--gold-dim);
-    margin: 26px 0 10px;
-    padding-top: 22px;
+    margin: 34px 0 14px;
+    padding-top: 24px;
     border-top: 1px solid var(--border);
     display: flex; align-items: center; gap: 10px;
   }
@@ -508,8 +571,8 @@
 
   .body-text {
     font-family: 'Cormorant Garamond', serif;
-    font-size: 15px; line-height: 1.85;
-    color: var(--text-mid); margin-bottom: 13px;
+    font-size: 19px; line-height: 1.85;
+    color: var(--text-mid); margin-bottom: 16px;
   }
   .body-text strong { color: var(--text); font-weight: 600; }
   .body-text em { color: var(--text); font-style: italic; }
@@ -517,45 +580,45 @@
   .trait-list { display: flex; flex-direction: column; gap: 7px; margin-bottom: 14px; }
   .trait-item {
     display: flex; align-items: flex-start; gap: 11px;
-    padding: 9px 13px;
+    padding: 10px 13px;
     background: rgba(255,255,255,0.02);
     border: 1px solid var(--border);
     border-left: 2px solid var(--accent, var(--gold));
     border-radius: 1px;
   }
-  .trait-icon { font-size: 11px; flex-shrink: 0; margin-top: 2px; opacity: 0.7; }
+  .trait-icon { font-size: 14px; flex-shrink: 0; margin-top: 2px; opacity: 0.7; }
   .trait-text {
     font-family: 'Cormorant Garamond', serif;
-    font-size: 13px; color: var(--text-mid); line-height: 1.5;
+    font-size: 17px; color: var(--text-mid); line-height: 1.55;
   }
-  .trait-text strong { color: var(--text); font-size: 13.5px; }
+  .trait-text strong { color: var(--text); font-size: 18px; }
 
   .quote-block {
     border-left: 2px solid var(--accent, var(--gold));
-    padding: 11px 15px; margin: 18px 0;
+    padding: 12px 16px; margin: 18px 0;
     background: rgba(255,255,255,0.018);
   }
   .quote-block p {
     font-family: 'IM Fell English', serif;
-    font-style: italic; font-size: 14px; color: var(--text-mid); line-height: 1.7;
+    font-style: italic; font-size: 18px; color: var(--text-mid); line-height: 1.7;
   }
 
   .tension-bar {
-    margin-top: 18px; padding: 14px 16px;
+    margin-top: 18px; padding: 16px 18px;
     background: rgba(255,50,50,0.035);
     border: 1px solid rgba(255,80,80,0.09);
     border-radius: 1px;
   }
   .tension-label {
     font-family: 'Cinzel', serif;
-    font-size: 6.5px; letter-spacing: 0.4em;
-    color: rgba(200,100,100,0.65); text-transform: uppercase;
-    margin-bottom: 8px;
+    font-size: 12px; letter-spacing: 0.4em;
+    color: rgba(200,100,100,0.75); text-transform: uppercase;
+    margin-bottom: 10px;
   }
   .tension-text {
     font-family: 'Cormorant Garamond', serif;
-    font-size: 13.5px; color: rgba(200,150,150,0.75);
-    line-height: 1.65; font-style: italic;
+    font-size: 17px; color: rgba(200,150,150,0.8);
+    line-height: 1.7; font-style: italic;
   }
 
   /* ═══════════════════ LORE VIEW ═══════════════════ */
@@ -668,10 +731,54 @@
   /* ═══════════════════ MOBILE ═══════════════════ */
   @media (max-width: 768px) {
     :root { --panel-w: 100vw; }
-    #panel { position: absolute; inset: 0; transform: translateY(100%); }
+    #panel { position: absolute; inset: 0; transform: translateY(100%); overflow: hidden; }
     #panel.open { transform: translateY(0); }
-    #overview { width: 160px; }
-    .overview-title, .region-name { font-size: 6px; }
+
+    /* El botón X fijo en pantalla al abrir el panel */
+    .panel-close {
+      position: fixed;
+      top: 58px;
+      right: 12px;
+      width: 44px;
+      height: 44px;
+      font-size: 20px;
+      z-index: 500;
+      background: rgba(6,8,10,0.98);
+      border-color: var(--gold);
+    }
+
+    /* Optimizaciones de márgenes y tamaños del panel para móviles */
+    .panel-header { padding: 16px 60px 15px 20px; }
+    .panel-title { font-size: 26px; }
+    .panel-motto { font-size: 16px; }
+    .panel-content { padding: 20px 20px 30px; }
+    .body-text, .trait-text, .quote-block p { font-size: 16px; }
+    
+    /* Reubicación estratégica del menú a la esquina inferior derecha */
+    #overview { 
+      top: auto;
+      left: auto;
+      bottom: 20px; 
+      right: 20px;
+      width: 180px; 
+      box-shadow: 0 4px 25px rgba(0,0,0,0.8);
+      background: rgba(6,8,10,0.95);
+    }
+    
+    /* Ajustes de legibilidad para el menú y botones en móviles */
+    .overview-title { font-size: 11px; padding: 12px 14px; }
+    .region-name { font-size: 12px; }
+    .overview-toggle { font-size: 11px; }
+    
+    /* Etiquetas de mapa - ajuste tamaño mobile */
+    .hotspot-dot { width: 16px; height: 16px; }
+    .hotspot-label {
+      font-size: 10px;
+      left: 20px;
+      letter-spacing: 0.08em;
+      opacity: 1;
+    }
+    
     .map-hint { display: none; }
   }
 </style>
@@ -722,7 +829,7 @@
       <p>Estás aquí por el mapa</p>
       <p>por la historia</p>
       <p>y por la sangre</p>
-      <p class="copy">ILDRA © WIFE/PIE · WORLDWIDE</p>
+      <p class="copy">ILDRA © WIFE/PIE</p>
     </div>
     <div class="splash-divider"></div>
     <div class="splash-enter">
@@ -755,35 +862,38 @@
           <img id="map-img" alt="Mapa de Ildra" onload="onMapLoad()" onerror="onMapError()">
 
           <!-- Hotspots — positioned as % of 1600×900 -->
-          <div class="hotspot" id="hs-varkuun" style="left:44%;top:22%" onclick="openRegion('varkuun')">
+          <div class="hotspot" id="hs-varkuun" style="left:52%;top:15%" onclick="openRegion('varkuun')">
             <div class="hotspot-dot" style="background:#6a8fa8"></div>
             <div class="hotspot-label" style="color:#6a8fa8">Varkuun</div>
           </div>
-          <div class="hotspot" id="hs-nemeria" style="left:34%;top:50%" onclick="openRegion('nemeria')">
+          <div class="hotspot" id="hs-nemeria" style="left:38%;top:46%" onclick="openRegion('nemeria')">
             <div class="hotspot-dot" style="background:#c8a030"></div>
             <div class="hotspot-label" style="color:#c8a030">Nemeria</div>
           </div>
-          <div class="hotspot" id="hs-azhur" style="left:72%;top:40%" onclick="openRegion('azhur')">
+          <div class="hotspot" id="hs-azhur" style="left:68%;top:38%" onclick="openRegion('azhur')">
             <div class="hotspot-dot" style="background:#d87040"></div>
-            <div class="hotspot-label" style="color:#d87040">Imperio de Azhur</div>
+            <div class="hotspot-label hotspot-label-left" style="color:#d87040">Imperio de Azhur</div>
           </div>
-          <div class="hotspot" id="hs-theral" style="left:13%;top:52%" onclick="openRegion('theral')">
+          <div class="hotspot" id="hs-theral" style="left:19%;top:55%" onclick="openRegion('theral')">
             <div class="hotspot-dot" style="background:#5a8a68"></div>
             <div class="hotspot-label" style="color:#5a8a68">Islas de Theral</div>
           </div>
-          <div class="hotspot" id="hs-eldros" style="left:53%;top:53%" onclick="openRegion('eldros')">
+          <div class="hotspot" id="hs-eldros" style="left:53%;top:52%" onclick="openRegion('eldros')">
             <div class="hotspot-dot" style="background:#9878b8"></div>
             <div class="hotspot-label" style="color:#9878b8">Eldros</div>
           </div>
-          <div class="hotspot" id="hs-salvajes" style="left:57%;top:70%" onclick="openRegion('salvajes')">
+          <div class="hotspot" id="hs-salvajes" style="left:60%;top:70%" onclick="openRegion('salvajes')">
             <div class="hotspot-dot" style="background:#a86040"></div>
-            <div class="hotspot-label" style="color:#a86040">Tierras Salvajes</div>
+            <div class="hotspot-label hotspot-label-left" style="color:#a86040">Tierras Salvajes</div>
           </div>
         </div>
 
         <!-- Region overview -->
-        <div id="overview">
-          <div class="overview-title">Regiones</div>
+        <div id="overview" class="collapsed">
+          <div class="overview-title" onclick="toggleOverview()">
+            <span>Regiones</span>
+            <span class="overview-toggle">▲</span>
+          </div>
           <div class="region-list">
             <div class="region-item" onclick="openRegion('varkuun')">
               <div class="region-dot" style="background:var(--accent-varkuun)"></div>
@@ -842,6 +952,8 @@
           <div class="tab-pane" id="tab-historia"></div>
           <div class="tab-pane" id="tab-politica"></div>
           <div class="tab-pane" id="tab-presente"></div>
+          <!-- BOTÓN NUEVO: Al final de la zona escroleable de información -->
+          <button class="panel-footer-close" onclick="closePanel()">✕ Volver al mapa</button>
         </div>
       </div>
     </div>
@@ -900,7 +1012,7 @@ const REGIONS = {
     motto: '"El hierro recuerda."',
     crown: 'LA CORONA DEL HIERRO',
     accent: '#6a8fa8',
-    mapX: 44, mapY: 22,
+    mapX: 52, mapY: 15,
     cultura: `
       <div class="section-title">Mentalidad</div>
       <div class="quote-block" style="border-color:#6a8fa8"><p>"Resistir es existir."</p></div>
@@ -954,7 +1066,7 @@ const REGIONS = {
     motto: '"Todo tiene un precio, incluso el silencio."',
     crown: 'CIUDADES LIBRES DE NEMERIA',
     accent: '#c8a030',
-    mapX: 34, mapY: 50,
+    mapX: 38, mapY: 46,
     cultura: `
       <div class="section-title">Mentalidad</div>
       <div class="quote-block" style="border-color:#c8a030"><p>"Todo tiene un precio, incluso el silencio."</p></div>
@@ -1002,7 +1114,7 @@ const REGIONS = {
     motto: '"El orden no se cuestiona, se sigue."',
     crown: 'LA CORONA DE LA FE',
     accent: '#d87040',
-    mapX: 72, mapY: 40,
+    mapX: 68, mapY: 35,
     cultura: `
       <div class="section-title">Mentalidad</div>
       <div class="quote-block" style="border-color:#d87040"><p>"El sol observa incluso cuando nadie mira."</p></div>
@@ -1051,7 +1163,7 @@ const REGIONS = {
     motto: '"Lo que no se muestra, sobrevive."',
     crown: 'LA CORONA DEL VIENTO',
     accent: '#5a8a68',
-    mapX: 13, mapY: 52,
+    mapX: 12, mapY: 35,
     cultura: `
       <div class="section-title">Mentalidad</div>
       <div class="quote-block" style="border-color:#5a8a68"><p>"Lo que permanece oculto, permanece intacto."</p></div>
@@ -1096,7 +1208,7 @@ const REGIONS = {
     motto: '"Equilibrio no es paz, es control."',
     crown: 'EL CORAZÓN NEUTRAL',
     accent: '#9878b8',
-    mapX: 53, mapY: 53,
+    mapX: 53, mapY: 52,
     cultura: `
       <div class="section-title">Mentalidad</div>
       <div class="quote-block" style="border-color:#9878b8"><p>"La neutralidad también es una forma de poder."</p></div>
@@ -1142,7 +1254,7 @@ const REGIONS = {
     motto: '"Sobrevive o desaparece."',
     crown: 'SIN CORONA · SIN FRONTERA',
     accent: '#a86040',
-    mapX: 57, mapY: 70,
+    mapX: 60, mapY: 70,
     cultura: `
       <div class="section-title">Mentalidad</div>
       <div class="quote-block" style="border-color:#a86040"><p>"Aquí nadie te promete un mañana."</p></div>
@@ -1200,6 +1312,14 @@ function enterApp() {
 function initMap() {
   const container = document.getElementById('map-container');
 
+  container.addEventListener('mousemove', (e) => {
+    if (!e.target.closest('.hotspot') && !isDragging) {
+      container.classList.add('can-drag');
+    } else if (!isDragging) {
+      container.classList.remove('can-drag');
+    }
+  });
+  container.addEventListener('mouseleave', () => container.classList.remove('can-drag'));
   container.addEventListener('mousedown', startDrag);
   container.addEventListener('touchstart', startDragTouch, { passive: true });
   window.addEventListener('mousemove', onDrag);
@@ -1262,14 +1382,23 @@ function zoomAround(factor, cx, cy) {
 
 function resetView() { centerMap(); }
 
+/* Overview Toggle */
+function toggleOverview() {
+  const ov = document.getElementById('overview');
+  ov.classList.toggle('collapsed');
+}
+
 /* Drag */
+let dragMoved = false;
 function startDrag(e) {
   if (e.button !== 0) return;
   const t = e.target;
   if (t.closest('.hotspot') || t.closest('#overview') || t.closest('.map-controls')) return;
   isDragging = true;
+  dragMoved = false;
   dragStartX = e.clientX; dragStartY = e.clientY;
   dragMapX = mapX; dragMapY = mapY;
+  document.getElementById('map-container').classList.add('dragging');
 }
 function startDragTouch(e) {
   if (e.touches.length !== 1) return;
@@ -1281,8 +1410,11 @@ function startDragTouch(e) {
 }
 function onDrag(e) {
   if (!isDragging) return;
-  mapX = dragMapX + (e.clientX - dragStartX);
-  mapY = dragMapY + (e.clientY - dragStartY);
+  const dx = e.clientX - dragStartX;
+  const dy = e.clientY - dragStartY;
+  if (Math.abs(dx) > 3 || Math.abs(dy) > 3) dragMoved = true;
+  mapX = dragMapX + dx;
+  mapY = dragMapY + dy;
   applyTransform(false);
 }
 function onDragTouch(e) {
@@ -1292,7 +1424,11 @@ function onDragTouch(e) {
   mapY = dragMapY + (e.touches[0].clientY - dragStartY);
   applyTransform(false);
 }
-function endDrag() { isDragging = false; }
+function endDrag() {
+  isDragging = false;
+  const mc = document.getElementById('map-container');
+  if (mc) mc.classList.remove('dragging');
+}
 
 /* Pan to region */
 function panToRegion(rx, ry) {
@@ -1339,11 +1475,17 @@ function openRegion(id) {
 
   switchTab('cultura');
   document.getElementById('panel').classList.add('open');
+  // Hide overview on mobile when panel opens
+  const ov = document.getElementById('overview');
+  if (window.innerWidth <= 768) { ov.style.opacity = '0'; ov.style.pointerEvents = 'none'; }
   panToRegion(data.mapX, data.mapY);
 }
 
 function closePanel() {
   document.getElementById('panel').classList.remove('open');
+  // Restore overview on mobile when panel closes
+  const ov2 = document.getElementById('overview');
+  if (window.innerWidth <= 768) { ov2.style.opacity = ''; ov2.style.pointerEvents = ''; }
   document.querySelectorAll('.hotspot').forEach(el => el.classList.remove('active'));
   document.querySelectorAll('.region-item').forEach(el => el.classList.remove('active'));
   currentRegion = null;
